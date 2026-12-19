@@ -11,8 +11,14 @@ const appLabel = async () => {
     return raw || 'Accounting';
   } catch { return 'Accounting'; }
 };
-let dataRoot;
-const databaseRoot = () => path.join(dataRoot, 'Database');
+let dataRoot, backupRoot;
+const defaultDatabaseRoot = () => path.join(dataRoot, 'Database');
+const databaseRoot = () => backupRoot || defaultDatabaseRoot();
+const persistBackupRoot = async () => {
+  const profile = path.join(dataRoot, 'Profile');
+  await fs.mkdir(profile, { recursive: true });
+  await fs.writeFile(path.join(profile, 'backup-path.txt'), databaseRoot(), 'utf8');
+};
 const resolveInsideDatabase = (relative) => {
   if (typeof relative !== 'string' || path.isAbsolute(relative)) throw new Error('مسیر فایل نامعتبر است.');
   const parts = relative.split(/[\\/]+/);
@@ -29,8 +35,10 @@ function registerIpc() {
     const result = await dialog.showOpenDialog(mainWindow, { title: 'انتخاب پوشه امن پایگاه داده و پشتیبان', properties: ['openDirectory', 'createDirectory'] });
     if (result.canceled || !result.filePaths[0]) return null;
     const selected = path.resolve(result.filePaths[0]);
+    backupRoot = selected;
     await fs.mkdir(path.join(selected, 'Save'), { recursive: true });
     await fs.mkdir(path.join(selected, 'Backup'), { recursive: true });
+    await persistBackupRoot();
     return selected;
   });
   ipcMain.handle('backup:write-file', async (_event, relative, contents) => {
@@ -48,6 +56,11 @@ function registerIpc() {
     const target = relative ? resolveInsideDatabase(relative + '/_') .replace(/[\\/]_$/, '') : databaseRoot();
     try { return await fs.readdir(target, { withFileTypes: true }).then(xs => xs.map(x => ({ name: x.name, directory: x.isDirectory() }))); }
     catch (e) { if (e.code === 'ENOENT') return []; throw e; }
+  });
+  ipcMain.handle('backup:remove-entry', async (_event, relative) => {
+    const target = resolveInsideDatabase(relative);
+    await fs.rm(target, { recursive: true, force: true });
+    return true;
   });
   ipcMain.handle('backup:reveal', async () => { await fs.mkdir(databaseRoot(), { recursive: true }); return shell.openPath(databaseRoot()); });
 }
@@ -71,8 +84,12 @@ app.whenReady().then(async () => {
   const label = await appLabel();
   const commonData = process.env.ProgramData || 'C:\\ProgramData';
   dataRoot = path.join(commonData, label);
-  await fs.mkdir(databaseRoot(), { recursive: true });
   await fs.mkdir(path.join(dataRoot, 'Profile'), { recursive: true });
+  try {
+    const saved = (await fs.readFile(path.join(dataRoot, 'Profile', 'backup-path.txt'), 'utf8')).trim();
+    if (saved && path.isAbsolute(saved)) backupRoot = saved;
+  } catch { /* first run: use ProgramData default */ }
+  await fs.mkdir(databaseRoot(), { recursive: true });
   app.setPath('userData', path.join(dataRoot, 'Profile'));
   registerIpc();
   await createWindow();
