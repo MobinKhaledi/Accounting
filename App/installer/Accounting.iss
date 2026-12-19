@@ -1,6 +1,6 @@
 #define ProductVersion "1.1.0"
 [Setup]
-AppId={{B1A2F0D8-91E8-4D12-9D10-ACCT20261119}
+AppId={{B1A2F0D8-91E8-4D12-9D10-ACCE20261119}
 AppName={code:GetAppName}
 AppVersion={#ProductVersion}
 DefaultDirName={autopf}\{code:GetAppName}
@@ -36,13 +36,14 @@ function CleanAppName(Value: String): String;
 var I: Integer; C: Char;
 begin
   Result := '';
-  for I := 1 to Length(Trim(Value)) do begin
-    C := Trim(Value)[I];
-    if (C >= 'a') and (C <= 'z') or (C >= 'A') and (C <= 'Z') or
-       (C >= '0') and (C <= '9') or (C = ' ') or (C = '-') or (C = '_') then
-      Result := Result + C;
+  Value := Trim(Value);
+  for I := 1 to Length(Value) do begin
+    C := Value[I];
+    if (Ord(C) >= 32) and (Pos(C, '<>:"/\\|?*') = 0) then Result := Result + C;
   end;
   Result := Trim(Result);
+  while (Length(Result) > 0) and ((Result[Length(Result)] = '.') or (Result[Length(Result)] = ' ')) do
+    Delete(Result, Length(Result), 1);
   if Result = '' then Result := 'Accounting';
 end;
 function GetAppName(Param: String): String;
@@ -76,7 +77,7 @@ begin
   end;
 end;
 function InitializeUninstall: Boolean;
-var Target, Source, Dest: String;
+var Target, Source, Dest, SavedPath: String;
 begin
   Result := MsgBox('آیا مطمئن هستید که می‌خواهید برنامه حذف شود؟' + #13#10 +
     'پوشه Database ابتدا به مکانی که انتخاب می‌کنید منتقل می‌شود. سایر داده‌های داخلی برنامه حذف خواهند شد.',
