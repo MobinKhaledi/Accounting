@@ -225,8 +225,8 @@ window.OB = window.OB || {};
       const Fo = OB.Folder;
       const drawFolder = () => {
         const c = OB.$('#fldCard', el); if (!c) return;
-        if (!Fo.supported) { c.innerHTML = `<h3 class="t-appHeading">${icon('db')} پوشه ذخیره‌سازی روی دیسک</h3><p class="hint">این قابلیت فقط در Chrome و Edge (نسخه کامپیوتر) کار می‌کند. مرورگر فعلی از انتخاب پوشه پشتیبانی نمی‌کند؛ از دانلود فایل JSON استفاده کنید.</p>`; return; }
-        const st = Fo.status, nm = Fo.handle ? esc(Fo.handle.name) : '';
+        if (!Fo.supported) { c.innerHTML = `<h3 class="t-appHeading">${icon('db')} پوشه ذخیره‌سازی روی دیسک</h3><p class="hint">این قابلیت در نسخه دسکتاپ و مرورگرهای سازگار در دسترس است. از انتخاب پوشه برای نگهداری نسخه‌های پشتیبان استفاده کنید.</p>`; return; }
+        const st = Fo.status, nm = Fo.handle ? esc(typeof Fo.handle === 'string' ? Fo.handle : Fo.handle.name) : '';
         c.innerHTML = `<h3 class="t-appHeading">${icon('db')} پوشه ذخیره‌سازی روی دیسک</h3>
           <p class="hint">مرورگرها اجازه نوشتن مسیر دستی (مثل <bdi>D:\\Accounting</bdi>) را نمی‌دهند؛ یک‌بار با دکمه زیر همان پوشه را انتخاب کنید (مثلاً Database در درایو D). برنامه خودش دو پوشه <b>Save</b> و <b>Backup</b> و فایل <b>settings.json</b> را داخل آن می‌سازد.</p>
           <div class="folder-tree"><div>📁 <bdi>${nm || 'Database'}</bdi></div><div style="--lv:22px">📁 <bdi>Save</bdi> — ذخیره خودکار (<bdi>data.json</bdi>) و ذخیره‌های دستی</div><div style="--lv:22px">📁 <bdi>Backup</bdi> — پشتیبان‌های اضطراری خودکار</div><div style="--lv:22px">📄 <bdi>settings.json</bdi> — تنظیمات و شخصی‌سازی‌ها (فونت‌ها، لوگو، اطلاعات مجموعه …)</div></div>
