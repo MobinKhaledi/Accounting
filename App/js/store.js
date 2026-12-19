@@ -64,7 +64,12 @@ window.OB = window.OB || {};
 
   const Store = {
     on(fn) { listeners.push(fn); },
-    emit(kind) { state.dirty = true; state.sorted = null; listeners.forEach((f) => f(kind)); if (kind !== 'external' && OB.Folder) OB.Folder.schedule(); },
+    emit(kind) {
+      if (kind !== 'settings' && kind !== 'external') state.dirty = true;
+      state.sorted = null;
+      listeners.forEach((f) => f(kind));
+      if (kind !== 'external' && OB.Folder) OB.Folder.schedule(kind);
+    },
     sorted() { return state.sorted || (state.sorted = Acc.sortNewest(state.orders)); },
 
     async init() { await DB.open(); await Store.reload(); },
@@ -168,8 +173,9 @@ window.OB = window.OB || {};
     },
 
     async setSettings(patch) {
-      state.settings = deepMerge(state.settings, patch);
-      await DB.tx({ put: { kv: [{ key: 'settings', value: state.settings }] } });
+      const next = deepMerge(state.settings, patch);
+      await DB.tx({ put: { kv: [{ key: 'settings', value: next }] } });
+      state.settings = next;
       OB.Typo.apply(state.settings.typo);
       Store.emit('settings');
     },
@@ -230,23 +236,27 @@ window.OB = window.OB || {};
       if (OB.Folder) await OB.Folder.writeSave(true);
     },
     async replaceSettings(s) {
-      state.settings = OB.mergeSettings(s);
-      await DB.tx({ put: { kv: [{ key: 'settings', value: state.settings }] } });
+      const next = OB.mergeSettings(s);
+      await DB.tx({ put: { kv: [{ key: 'settings', value: next }] } });
+      state.settings = next;
       OB.Typo.apply(state.settings.typo);
-      Store.emit('restore');
+      Store.emit('settings');
     },
 
     async replaceAll(data) {
-      const settings = OB.mergeSettings(data.settings);
+      // Data restores are deliberately isolated from settings.json / IndexedDB settings.
       const orders = data.orders.map(clean);
-      const counter = Math.max(data.counter || 1, orders.reduce((m, x) => Math.max(m, x.no || 0), 0) + 1);
+      const customers = data.customers.map((c) => ({ ...c }));
+      const counter = Math.max(Number.isSafeInteger(data.counter) && data.counter > 0 ? data.counter : 1,
+        orders.reduce((m, x) => Math.max(m, Number.isSafeInteger(x.no) ? x.no : 0), 0) + 1);
       await DB.tx({
         clear: ['customers', 'orders'],
-        put: { customers: data.customers, orders, kv: [{ key: 'settings', value: settings }, { key: 'counter', value: counter }] },
+        put: { customers, orders, kv: [{ key: 'counter', value: counter }] },
       });
-      state.customers = data.customers.slice(); state.orders = orders.map(decorate);
-      state.settings = settings; state.counter = counter; state.undo = null;
-      OB.Typo.apply(settings.typo);
+      state.customers = customers;
+      state.orders = orders.map(decorate);
+      state.counter = counter;
+      state.undo = null;
       Store.emit('restore');
     },
   };
