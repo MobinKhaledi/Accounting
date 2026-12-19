@@ -18,7 +18,7 @@ window.OB = window.OB || {};
 
     async init() {
       if (window.desktop && window.desktop.isDesktop) {
-        try { F.handle = await window.desktop.getBackupDirectory(); F._set('ready'); } catch (e) { F._set('error', e.message); }
+        try { const info = await window.desktop.getAppInfo(); F.handle = info.databasePath; F._set('ready', info.warning || ''); } catch (e) { F._set('error', e.message); }
         return;
       }
       if (!F.supported) return;
