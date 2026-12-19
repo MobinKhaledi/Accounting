@@ -35,11 +35,11 @@ function registerIpc() {
     const result = await dialog.showOpenDialog(mainWindow, { title: 'انتخاب پوشه امن پایگاه داده و پشتیبان', properties: ['openDirectory', 'createDirectory'] });
     if (result.canceled || !result.filePaths[0]) return null;
     const selected = path.resolve(result.filePaths[0]);
-    backupRoot = selected;
-    await fs.mkdir(path.join(selected, 'Save'), { recursive: true });
-    await fs.mkdir(path.join(selected, 'Backup'), { recursive: true });
+    backupRoot = path.basename(selected).toLowerCase() === 'database' ? selected : path.join(selected, 'Database');
+    await fs.mkdir(path.join(backupRoot, 'Save'), { recursive: true });
+    await fs.mkdir(path.join(backupRoot, 'Backup'), { recursive: true });
     await persistBackupRoot();
-    return selected;
+    return backupRoot;
   });
   ipcMain.handle('backup:write-file', async (_event, relative, contents) => {
     if (typeof contents !== 'string' || contents.length > 100 * 1024 * 1024) throw new Error('محتوای فایل نامعتبر یا بیش از حد بزرگ است.');
@@ -78,6 +78,10 @@ async function createWindow() {
     }
   });
   mainWindow.removeMenu();
+  mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    if (!url.startsWith('file://')) event.preventDefault();
+  });
   await mainWindow.loadFile(path.join(__dirname, '..', 'index.html'));
 }
 app.whenReady().then(async () => {
