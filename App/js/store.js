@@ -34,7 +34,13 @@ window.OB = window.OB || {};
   const deepMerge = (base, over) => {
     if (over == null || typeof over !== 'object' || Array.isArray(over)) return base;
     const out = { ...base };
-    for (const k of Object.keys(over)) out[k] = (base[k] && typeof base[k] === 'object' && !Array.isArray(base[k])) ? deepMerge(base[k], over[k]) : over[k];
+    for (const k of Object.keys(base)) {
+      if (!Object.prototype.hasOwnProperty.call(over, k)) continue;
+      const value = over[k];
+      if (value === undefined) continue;
+      out[k] = (base[k] && typeof base[k] === 'object' && !Array.isArray(base[k]))
+        ? deepMerge(base[k], value) : value;
+    }
     return out;
   };
   OB.mergeSettings = (s) => deepMerge(OB.defaults(), s);
@@ -113,6 +119,7 @@ window.OB = window.OB || {};
 
     async setPaid(id, paid) {
       const o = state.orders.find((x) => x.id === id);
+      if (!o) throw new Error('سفارش موردنظر یافت نشد.');
       return Store.saveOrder({ date: o.date, customerName: o.customerName, size: o.size, title: o.title, total: o.total, paid, note: o.note }, id);
     },
 
@@ -167,7 +174,7 @@ window.OB = window.OB || {};
       const ids = new Set(orderIds || []);
       const upd = state.orders.filter((o) => ids.has(o.id)).map((o) => ({ ...clean(o), customerId: c.id }));
       await DB.tx({ put: { customers: [c], orders: upd } });
-      state.customers.push(c);
+      if (!state.customers.some((x) => x.id === c.id)) state.customers.push(c);
       for (const u of upd) state.orders[state.orders.findIndex((o) => o.id === u.id)] = decorate(u);
       state.undo = null; Store.emit('customer');
     },
