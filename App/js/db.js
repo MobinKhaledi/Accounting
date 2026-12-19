@@ -56,9 +56,26 @@ window.OB = window.OB || {};
         for (const [s, arr] of Object.entries(ops.put || {})) { const os = t.objectStore(s); for (const o of arr) os.put(o); }
         for (const [s, arr] of Object.entries(ops.del || {})) { const os = t.objectStore(s); for (const id of arr) os.delete(id); }
         if (!opt.silentMeta) t.objectStore('kv').put({ key: 'lastSaved', value: now });
-        t.oncomplete = () => { pending--; DB.lastSaved = now; DB._set(pending ? 'saving' : 'saved'); resolve(); };
-        const fail = () => { pending--; const m = (t.error && t.error.message) || 'خطا در ذخیره‌سازی'; DB._set('error', m); reject(t.error || new Error(m)); };
-        t.onerror = fail; t.onabort = fail;
+
+        let settled = false;
+        const fail = () => {
+          if (settled) return;
+          settled = true;
+          pending = Math.max(0, pending - 1);
+          const err = t.error || new Error('خطا در ذخیره‌سازی');
+          DB._set('error', err.message || 'خطا در ذخیره‌سازی');
+          reject(err);
+        };
+        t.oncomplete = () => {
+          if (settled) return;
+          settled = true;
+          pending = Math.max(0, pending - 1);
+          DB.lastSaved = now;
+          DB._set(pending ? 'saving' : 'saved');
+          resolve();
+        };
+        t.onerror = fail;
+        t.onabort = fail;
       });
     },
     async requestPersistence() {

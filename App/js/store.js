@@ -34,7 +34,13 @@ window.OB = window.OB || {};
   const deepMerge = (base, over) => {
     if (over == null || typeof over !== 'object' || Array.isArray(over)) return base;
     const out = { ...base };
-    for (const k of Object.keys(over)) out[k] = (base[k] && typeof base[k] === 'object' && !Array.isArray(base[k])) ? deepMerge(base[k], over[k]) : over[k];
+    for (const k of Object.keys(base)) {
+      if (!Object.prototype.hasOwnProperty.call(over, k)) continue;
+      const value = over[k];
+      if (value === undefined) continue;
+      out[k] = (base[k] && typeof base[k] === 'object' && !Array.isArray(base[k]))
+        ? deepMerge(base[k], value) : value;
+    }
     return out;
   };
   OB.mergeSettings = (s) => deepMerge(OB.defaults(), s);
@@ -64,7 +70,12 @@ window.OB = window.OB || {};
 
   const Store = {
     on(fn) { listeners.push(fn); },
-    emit(kind) { state.dirty = true; state.sorted = null; listeners.forEach((f) => f(kind)); if (kind !== 'external' && OB.Folder) OB.Folder.schedule(); },
+    emit(kind) {
+      if (kind !== 'settings' && kind !== 'external') state.dirty = true;
+      state.sorted = null;
+      listeners.forEach((f) => f(kind));
+      if (kind !== 'external' && OB.Folder) OB.Folder.schedule(kind);
+    },
     sorted() { return state.sorted || (state.sorted = Acc.sortNewest(state.orders)); },
 
     async init() { await DB.open(); await Store.reload(); },
@@ -108,6 +119,7 @@ window.OB = window.OB || {};
 
     async setPaid(id, paid) {
       const o = state.orders.find((x) => x.id === id);
+      if (!o) throw new Error('سفارش موردنظر یافت نشد.');
       return Store.saveOrder({ date: o.date, customerName: o.customerName, size: o.size, title: o.title, total: o.total, paid, note: o.note }, id);
     },
 
@@ -162,14 +174,15 @@ window.OB = window.OB || {};
       const ids = new Set(orderIds || []);
       const upd = state.orders.filter((o) => ids.has(o.id)).map((o) => ({ ...clean(o), customerId: c.id }));
       await DB.tx({ put: { customers: [c], orders: upd } });
-      state.customers.push(c);
+      if (!state.customers.some((x) => x.id === c.id)) state.customers.push(c);
       for (const u of upd) state.orders[state.orders.findIndex((o) => o.id === u.id)] = decorate(u);
       state.undo = null; Store.emit('customer');
     },
 
     async setSettings(patch) {
-      state.settings = deepMerge(state.settings, patch);
-      await DB.tx({ put: { kv: [{ key: 'settings', value: state.settings }] } });
+      const next = deepMerge(state.settings, patch);
+      await DB.tx({ put: { kv: [{ key: 'settings', value: next }] } });
+      state.settings = next;
       OB.Typo.apply(state.settings.typo);
       Store.emit('settings');
     },
@@ -180,28 +193,24 @@ window.OB = window.OB || {};
     },
 
     /**
-     * حذف کامل همهٔ داده‌ها بجز تنظیمات اطلاعات مجموعه:
-     * - IndexedDB: customers, orders, snapshots پاک می‌شوند، counter=1
-     * - settings کامل حفظ می‌شود (بخش biz + بقیه)
-     * - پوشهٔ دیسک: همهٔ فایل‌های .json بجز settings.json پاک می‌شوند
+     * بازنشانی کارخانه‌ای: همهٔ داده‌ها و تنظیمات مرورگر و فایل‌های متعلق به برنامه
+     * حذف می‌شوند؛ سایر فایل‌های پوشهٔ انتخاب‌شده حفظ می‌شوند.
      */
     async wipeAllData() {
-      await DB.tx({
-        clear: ['customers', 'orders', 'snapshots'],
-        put: { kv: [{ key: 'counter', value: 1 }] },
-      });
+      // ابتدا فایل‌های برنامه را پاک کن؛ در صورت نداشتن مجوز، داده‌های مرورگر دست‌نخورده بمانند.
+      if (OB.Folder && OB.Folder.handle) await OB.Folder.wipeAppFiles();
+
+      // همهٔ object storeها، از جمله kv (تنظیمات، شناسه پوشه و زمان‌ها)، پاک می‌شوند.
+      await DB.tx({ clear: ['customers', 'orders', 'snapshots', 'kv'] }, { silentMeta: true });
+      DB.lastSaved = 0;
       state.customers = [];
       state.orders = [];
       state.sorted = null;
+      state.settings = OB.defaults();
       state.counter = 1;
       state.undo = null;
       state.dirty = false;
-
-      // پاک‌سازی فایل‌های پوشهٔ دیسک بجز settings.json
-      if (OB.Folder && OB.Folder.status === 'ready') {
-        try { await OB.Folder.wipeFolderExceptSettings(); } catch (e) { console.error(e); }
-      }
-
+      OB.Typo.apply(state.settings.typo);
       Store.emit('restore');
     },
 
@@ -230,23 +239,27 @@ window.OB = window.OB || {};
       if (OB.Folder) await OB.Folder.writeSave(true);
     },
     async replaceSettings(s) {
-      state.settings = OB.mergeSettings(s);
-      await DB.tx({ put: { kv: [{ key: 'settings', value: state.settings }] } });
+      const next = OB.mergeSettings(s);
+      await DB.tx({ put: { kv: [{ key: 'settings', value: next }] } });
+      state.settings = next;
       OB.Typo.apply(state.settings.typo);
-      Store.emit('restore');
+      Store.emit('settings');
     },
 
     async replaceAll(data) {
-      const settings = OB.mergeSettings(data.settings);
+      // Data restores are deliberately isolated from settings.json / IndexedDB settings.
       const orders = data.orders.map(clean);
-      const counter = Math.max(data.counter || 1, orders.reduce((m, x) => Math.max(m, x.no || 0), 0) + 1);
+      const customers = data.customers.map((c) => ({ ...c }));
+      const counter = Math.max(Number.isSafeInteger(data.counter) && data.counter > 0 ? data.counter : 1,
+        orders.reduce((m, x) => Math.max(m, Number.isSafeInteger(x.no) ? x.no : 0), 0) + 1);
       await DB.tx({
         clear: ['customers', 'orders'],
-        put: { customers: data.customers, orders, kv: [{ key: 'settings', value: settings }, { key: 'counter', value: counter }] },
+        put: { customers, orders, kv: [{ key: 'counter', value: counter }] },
       });
-      state.customers = data.customers.slice(); state.orders = orders.map(decorate);
-      state.settings = settings; state.counter = counter; state.undo = null;
-      OB.Typo.apply(settings.typo);
+      state.customers = customers;
+      state.orders = orders.map(decorate);
+      state.counter = counter;
+      state.undo = null;
       Store.emit('restore');
     },
   };

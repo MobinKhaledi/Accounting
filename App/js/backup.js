@@ -22,14 +22,13 @@ window.OB = window.OB || {};
       const data = {
         customers: state.customers.map((c) => ({ ...c })),
         orders: state.orders.map(OB.clean),
-        settings: state.settings,
         counter: state.counter,
       };
       const body = JSON.stringify(data);
       return {
         format: FORMAT, schemaVersion: SCHEMA, appVersion: '1.0.0', createdAt: new Date().toISOString(),
         createdAtJalali: OB.J.fmt(OB.J.today()),
-        summary: { customers: data.customers.length, orders: data.orders.length, hasLogo: !!state.settings.biz.logo },
+        summary: { customers: data.customers.length, orders: data.orders.length },
         checksum: hash(body), data,
       };
     },
@@ -52,7 +51,7 @@ window.OB = window.OB || {};
       if (obj.schemaVersion > SCHEMA) return { ok: false, errors: [`این پشتیبان با نسخه جدیدتری از نرم‌افزار (ساختار ${obj.schemaVersion}) ساخته شده و در این نسخه قابل بازیابی نیست.`] };
       let data = obj.data;
       if (!data || !Array.isArray(data.orders) || !Array.isArray(data.customers)) return { ok: false, errors: ['ساختار داده‌های فایل ناقص است.'] };
-      if (obj.checksum && obj.checksum !== hash(JSON.stringify(data))) return { ok: false, errors: ['فایل تغییر کرده یا خراب شده است (عدم تطابق کنترل صحت).'] };
+      if (typeof obj.checksum !== 'string' || obj.checksum !== hash(JSON.stringify(data))) return { ok: false, errors: ['فایل تغییر کرده یا خراب شده است (عدم تطابق کنترل صحت).'] };
       data = migrate(data, obj.schemaVersion);
 
       const cids = new Set(), oids = new Set();
@@ -61,8 +60,12 @@ window.OB = window.OB || {};
         else if (cids.has(c.id)) errors.push(`شناسه مشتری تکراری: ردیف ${i + 1}`); else cids.add(c.id);
       });
       data.orders.forEach((o, i) => {
-        const bad = !o || typeof o.id !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(o.date || '') || typeof o.title !== 'string' || typeof o.customerName !== 'string' ||
-          !Number.isSafeInteger(o.total) || !Number.isSafeInteger(o.paid) || o.total < 0 || o.paid < 0;
+        const date = typeof o?.date === 'string' ? o.date : '';
+        const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+        const validDate = !!match && +match[2] >= 1 && +match[2] <= 12 && +match[3] >= 1 && +match[3] <= 31;
+        const bad = !o || typeof o.id !== 'string' || !o.id || !validDate || typeof o.title !== 'string' || !o.title.trim() || typeof o.customerName !== 'string' ||
+          !Number.isSafeInteger(o.total) || !Number.isSafeInteger(o.paid) || o.total < 0 || o.paid < 0 ||
+          (o.customerId != null && (typeof o.customerId !== 'string' || !cids.has(o.customerId)));
         if (bad) errors.push(`سفارش ردیف ${i + 1} نامعتبر است.`);
         else if (oids.has(o.id)) errors.push(`شناسه سفارش تکراری: ردیف ${i + 1}`); else oids.add(o.id);
       });
@@ -70,8 +73,9 @@ window.OB = window.OB || {};
 
       const t = OB.Acc.totals(data.orders);
       return {
-        ok: true, errors: [], data: { ...data, settings: data.settings || {}, counter: data.counter || 1 },
-        summary: { createdAt: obj.createdAt, createdAtJalali: obj.createdAtJalali, schemaVersion: obj.schemaVersion, customers: data.customers.length, orders: data.orders.length, hasLogo: !!(data.settings && data.settings.biz && data.settings.biz.logo), totals: t },
+        // Ignore settings from legacy v1 backups: restoring business data must never mutate preferences.
+        ok: true, errors: [], data: { customers: data.customers, orders: data.orders, counter: data.counter || 1 },
+        summary: { createdAt: obj.createdAt, createdAtJalali: obj.createdAtJalali, schemaVersion: obj.schemaVersion, customers: data.customers.length, orders: data.orders.length, totals: t },
       };
     },
 
@@ -81,7 +85,7 @@ window.OB = window.OB || {};
       const rec = { id: OB.uid(), kind, createdAt: Date.now(), orders: state.orders.length, customers: state.customers.length, size: json.length, json };
       await DB.tx({ put: { snapshots: [rec] } }, { silentMeta: true });
       await Backup.prune();
-      if (OB.Folder) OB.Folder.writeBackup(rec);
+      if (OB.Folder) await OB.Folder.writeBackup(rec);
       return rec;
     },
     async listSnapshots() { return (await DB.getAll('snapshots')).sort((a, b) => b.createdAt - a.createdAt); },

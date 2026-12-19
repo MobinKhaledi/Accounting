@@ -60,8 +60,9 @@ window.OB = window.OB || {};
         const r = o.total - o.paid;
         if (rMin !== null && r < rMin) return false;
         if (rMax !== null && r > rMax) return false;
-        if (f.status === 'settled' && r > 0) return false;
+        if (f.status === 'settled' && r !== 0) return false;
         if (f.status === 'due' && r <= 0) return false;
+        if (f.status === 'credit' && r >= 0) return false;
         return true;
       });
     },
