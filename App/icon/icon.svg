@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_2" data-name="Layer 2" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512">
+  <defs>
+    <style>
+      .cls-1 {
+        stroke: url(#linear-gradient-2);
+      }
+
+      .cls-1, .cls-2, .cls-3, .cls-4, .cls-5, .cls-6, .cls-7 {
+        fill: none;
+      }
+
+      .cls-1, .cls-3, .cls-4, .cls-6 {
+        stroke-linecap: round;
+        stroke-width: 66px;
+      }
+
+      .cls-2 {
+        stroke: #dde2ec;
+      }
+
+      .cls-2, .cls-5 {
+        stroke-width: 2.5px;
+      }
+
+      .cls-8 {
+        fill: #f8f9fc;
+      }
+
+      .cls-9 {
+        fill: #6f7799;
+        isolation: isolate;
+        opacity: .14;
+      }
+
+      .cls-3 {
+        stroke: url(#linear-gradient-4);
+      }
+
+      .cls-10 {
+        fill: #8c8fe3;
+      }
+
+      .cls-4 {
+        stroke: url(#linear-gradient-3);
+      }
+
+      .cls-5 {
+        stroke: rgba(255, 255, 255, .35);
+      }
+
+      .cls-6 {
+        stroke: url(#linear-gradient-5);
+      }
+
+      .cls-11 {
+        fill: url(#linear-gradient);
+      }
+
+      .cls-7 {
+        stroke: rgba(255, 255, 255, .9);
+        stroke-width: 2px;
+      }
+    </style>
+    <linearGradient id="linear-gradient" x1="-855.96" y1="1724.46" x2="-447.69" y2="1236.73" gradientTransform="translate(909 1738) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff"/>
+      <stop offset="1" stop-color="#e9eaf2"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-2" x1="-700.91" y1="1705.35" x2="-507.15" y2="1511.6" gradientTransform="translate(909 1738) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffcf8a"/>
+      <stop offset=".52" stop-color="#f28c79"/>
+      <stop offset="1" stop-color="#d66ab0"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-3" x1="-500.95" y1="1568.92" x2="-603.09" y2="1343.16" gradientTransform="translate(909 1738) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#a69af4"/>
+      <stop offset="1" stop-color="#6a70d9"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-4" x1="-596.37" y1="1288.31" x2="-795.48" y2="1444.37" gradientTransform="translate(909 1738) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#63d7c2"/>
+      <stop offset="1" stop-color="#38afaf"/>
+    </linearGradient>
+    <linearGradient id="linear-gradient-5" x1="-840.48" y1="1426.81" x2="-698.42" y2="1615.15" gradientTransform="translate(909 1738) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#72bceb"/>
+      <stop offset="1" stop-color="#4788d8"/>
+    </linearGradient>
+  </defs>
+  <g id="Layer_1-2" data-name="Layer 1">
+    <rect class="cls-11" width="512" height="512" rx="119.17" ry="119.17"/>
+    <path class="cls-9" d="M256,87.17c92.69,0,168.83,76.14,168.83,168.83s-76.14,168.83-168.83,168.83-168.83-76.14-168.83-168.83,76.14-168.83,168.83-168.83Z"/>
+    <rect class="cls-7" x="1.1" y="1.1" width="509.79" height="509.79" rx="118.07" ry="118.07"/>
+    <path class="cls-1" d="M256,110.34c79.45,0,145.66,66.21,145.66,145.66"/>
+    <path class="cls-4" d="M401.66,256c0,79.45-66.21,145.66-145.66,145.66"/>
+    <path class="cls-3" d="M256,401.66c-79.45,0-145.66-66.21-145.66-145.66"/>
+    <path class="cls-6" d="M110.34,256c0-79.45,66.21-145.66,145.66-145.66"/>
+    <circle class="cls-5" cx="256" cy="256" r="145.66"/>
+    <circle class="cls-8" cx="256" cy="256" r="57.38"/>
+    <circle class="cls-2" cx="256" cy="256" r="56.28"/>
+    <circle class="cls-10" cx="256" cy="256" r="14.34"/>
+  </g>
+</svg>

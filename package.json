@@ -1,0 +1,52 @@
+{
+  "name": "accounting-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Persian order and accounting desktop application",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis --publish never",
+    "dist:portable": "electron-builder --win --dir --publish never"
+  },
+  "devDependencies": {
+    "electron": "^34.3.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "ir.accounting.desktop",
+    "productName": "Accounting",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "App/**/*",
+      "desktop/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "App/icon/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": true,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "Accounting",
+      "uninstallDisplayName": "Accounting",
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "Accounting-Setup-${version}.${ext}",
+      "include": "build/installer.nsh"
+    }
+  }
+}

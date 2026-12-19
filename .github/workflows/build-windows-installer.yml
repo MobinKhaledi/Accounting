@@ -1,0 +1,79 @@
+name: Build Windows releases
+
+on:
+  push:
+    branches:
+      - main
+      - feature/electron-desktop-installer
+    paths:
+      - 'App/**'
+      - 'desktop/**'
+      - 'build/**'
+      - 'package.json'
+      - '.github/workflows/build-windows-installer.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build portable app directory
+        run: npm run dist:portable
+
+      - name: Build installer
+        run: npm run dist:win
+
+      - name: Package portable ZIP
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json | ConvertFrom-Json).version
+          if (-not (Test-Path "release/win-unpacked/Accounting.exe")) {
+            throw "Portable application executable was not produced."
+          }
+          New-Item -ItemType File -Force -Path "release/win-unpacked/portable.mode" | Out-Null
+          Compress-Archive -Path "release/win-unpacked/*" -DestinationPath "release/Accounting-Portable-$version.zip" -Force
+
+      - name: Verify release files
+        shell: pwsh
+        run: |
+          $setup = @(Get-Item "release/Accounting-Setup-*.exe")
+          $portable = @(Get-Item "release/Accounting-Portable-*.zip")
+          if ($setup.Count -ne 1 -or $portable.Count -ne 1) {
+            throw "Expected exactly one setup EXE and one portable ZIP."
+          }
+          $setup + $portable | ForEach-Object { Write-Host "$($_.Name) $($_.Length) bytes" }
+
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Accounting-Windows-Release
+          path: |
+            release/Accounting-Setup-*.exe
+            release/Accounting-Portable-*.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: Accounting Windows Release v${{ github.run_number }}
+          files: |
+            release/Accounting-Setup-*.exe
+            release/Accounting-Portable-*.zip
+          generate_release_notes: true

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>دفتر سفارشات و حسابداری</title>
+<link rel="icon" type="image/x-icon" href="/icon/icon.ico">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <div class="brand"><div class="logo"><img src="icon/icon.ico" alt="logo"></div><div id="brandName">دفتر سفارشات<small>مدیریت سفارش و حسابداری</small></div></div>
+    <nav class="nav" id="nav"></nav>
+	<!-- <div class="side-foot">همه اطلاعات</div> -->
+
+  </aside>
+  <div id="main">
+    <header id="topbar">
+      <button class="icon-btn" id="menuBtn" aria-label="منو"></button>
+      <button class="btn primary" id="topNew"></button>
+      <span class="grow"></span>
+      <button class="btn danger" id="folderBtn" hidden></button>
+      <div class="savest" id="saveSt" title=""><i></i><span class="lbl" id="saveTxt"></span></div>
+      <button class="btn" id="saveBtn"></button>
+    </header>
+    <main id="view"></main>
+  </div>
+</div>
+<div id="modalRoot"></div>
+<div id="toastRoot"></div>
+<div id="loading"><div><i class="spin"></i><span>در حال پردازش…</span></div></div>
+<div id="printRoot"></div>
+
+<script src="vendor/xlsx.full.min.js"></script>
+<script src="js/util.js"></script>
+<script src="js/jalali.js"></script>
+<script src="js/accounting.js"></script>
+<script src="js/db.js"></script>
+<script src="js/store.js"></script>
+<script src="js/backup.js"></script>
+<script src="js/print.js"></script>
+<script src="js/folder.js"></script>
+<script src="js/export.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/table.js"></script>
+<script src="js/forms.js"></script>
+<script src="js/views.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
