@@ -193,28 +193,24 @@ window.OB = window.OB || {};
     },
 
     /**
-     * حذف کامل همهٔ داده‌ها بجز تنظیمات اطلاعات مجموعه:
-     * - IndexedDB: customers, orders, snapshots پاک می‌شوند، counter=1
-     * - settings کامل حفظ می‌شود (بخش biz + بقیه)
-     * - پوشهٔ دیسک: همهٔ فایل‌های .json بجز settings.json پاک می‌شوند
+     * بازنشانی کارخانه‌ای: همهٔ داده‌ها و تنظیمات مرورگر و فایل‌های متعلق به برنامه
+     * حذف می‌شوند؛ سایر فایل‌های پوشهٔ انتخاب‌شده حفظ می‌شوند.
      */
     async wipeAllData() {
-      await DB.tx({
-        clear: ['customers', 'orders', 'snapshots'],
-        put: { kv: [{ key: 'counter', value: 1 }] },
-      });
+      // ابتدا فایل‌های برنامه را پاک کن؛ در صورت نداشتن مجوز، داده‌های مرورگر دست‌نخورده بمانند.
+      if (OB.Folder && OB.Folder.handle) await OB.Folder.wipeAppFiles();
+
+      // همهٔ object storeها، از جمله kv (تنظیمات، شناسه پوشه و زمان‌ها)، پاک می‌شوند.
+      await DB.tx({ clear: ['customers', 'orders', 'snapshots', 'kv'] }, { silentMeta: true });
+      DB.lastSaved = 0;
       state.customers = [];
       state.orders = [];
       state.sorted = null;
+      state.settings = OB.defaults();
       state.counter = 1;
       state.undo = null;
       state.dirty = false;
-
-      // پاک‌سازی فایل‌های پوشهٔ دیسک بجز settings.json
-      if (OB.Folder && OB.Folder.status === 'ready') {
-        try { await OB.Folder.wipeFolderExceptSettings(); } catch (e) { console.error(e); }
-      }
-
+      OB.Typo.apply(state.settings.typo);
       Store.emit('restore');
     },
 
