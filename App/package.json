@@ -1,0 +1,26 @@
+{
+  "name": "accounting-desktop",
+  "version": "1.1.0",
+  "description": "Persian order accounting desktop application",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist:dir": "electron-builder --dir",
+    "dist:win": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^34.3.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "ir.accounting.desktop",
+    "productName": "Accounting",
+    "directories": { "output": "dist" },
+    "files": ["index.html", "css/**/*", "js/**/*", "fonts/**/*", "icon/**/*", "vendor/**/*", "electron/**/*", "app-name.txt"],
+    "win": {
+      "target": [{ "target": "dir", "arch": ["x64"] }],
+      "icon": "icon/icon.ico",
+      "artifactName": "${productName}-${version}-win.${ext}"
+    }
+  }
+}
