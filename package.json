@@ -6,8 +6,8 @@
   "main": "desktop/main.cjs",
   "scripts": {
     "start": "electron .",
-    "dist:win": "electron-builder --win nsis",
-    "dist:portable": "electron-builder --win --dir"
+    "dist:win": "electron-builder --win nsis --publish never",
+    "dist:portable": "electron-builder --win --dir --publish never"
   },
   "devDependencies": {
     "electron": "^34.3.0",
@@ -28,7 +28,9 @@
       "target": [
         {
           "target": "nsis",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ],
       "icon": "App/icon/icon.ico"
