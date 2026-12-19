@@ -22,14 +22,13 @@ window.OB = window.OB || {};
       const data = {
         customers: state.customers.map((c) => ({ ...c })),
         orders: state.orders.map(OB.clean),
-        settings: state.settings,
         counter: state.counter,
       };
       const body = JSON.stringify(data);
       return {
         format: FORMAT, schemaVersion: SCHEMA, appVersion: '1.0.0', createdAt: new Date().toISOString(),
         createdAtJalali: OB.J.fmt(OB.J.today()),
-        summary: { customers: data.customers.length, orders: data.orders.length, hasLogo: !!state.settings.biz.logo },
+        summary: { customers: data.customers.length, orders: data.orders.length },
         checksum: hash(body), data,
       };
     },
@@ -70,8 +69,9 @@ window.OB = window.OB || {};
 
       const t = OB.Acc.totals(data.orders);
       return {
-        ok: true, errors: [], data: { ...data, settings: data.settings || {}, counter: data.counter || 1 },
-        summary: { createdAt: obj.createdAt, createdAtJalali: obj.createdAtJalali, schemaVersion: obj.schemaVersion, customers: data.customers.length, orders: data.orders.length, hasLogo: !!(data.settings && data.settings.biz && data.settings.biz.logo), totals: t },
+        // Ignore settings from legacy v1 backups: restoring business data must never mutate preferences.
+        ok: true, errors: [], data: { customers: data.customers, orders: data.orders, counter: data.counter || 1 },
+        summary: { createdAt: obj.createdAt, createdAtJalali: obj.createdAtJalali, schemaVersion: obj.schemaVersion, customers: data.customers.length, orders: data.orders.length, totals: t },
       };
     },
 
@@ -81,7 +81,7 @@ window.OB = window.OB || {};
       const rec = { id: OB.uid(), kind, createdAt: Date.now(), orders: state.orders.length, customers: state.customers.length, size: json.length, json };
       await DB.tx({ put: { snapshots: [rec] } }, { silentMeta: true });
       await Backup.prune();
-      if (OB.Folder) OB.Folder.writeBackup(rec);
+      if (OB.Folder) await OB.Folder.writeBackup(rec);
       return rec;
     },
     async listSnapshots() { return (await DB.getAll('snapshots')).sort((a, b) => b.createdAt - a.createdAt); },
