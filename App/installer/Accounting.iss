@@ -47,8 +47,10 @@ begin
   if Result = '' then Result := 'Accounting';
 end;
 function GetAppName(Param: String): String;
+var Saved: String;
 begin
   if Assigned(AppNamePage) then Result := CleanAppName(AppNamePage.Values[0])
+  else if LoadStringFromFile(ExpandConstant('{app}\\app-name.txt'), Saved) then Result := CleanAppName(Saved)
   else Result := 'Accounting';
 end;
 procedure InitializeWizard;
@@ -83,7 +85,9 @@ begin
     'پوشه Database ابتدا به مکانی که انتخاب می‌کنید منتقل می‌شود. سایر داده‌های داخلی برنامه حذف خواهند شد.',
     mbConfirmation, MB_YESNO) = IDYES;
   if not Result then Exit;
-  Source := ExpandConstant('{commonappdata}\{code:GetAppName}\Database');
+  SavedPath := ExpandConstant('{commonappdata}\\{code:GetAppName}\\Profile\\backup-path.txt');
+  if LoadStringFromFile(SavedPath, Source) then Source := Trim(Source)
+  else Source := ExpandConstant('{commonappdata}\\{code:GetAppName}\\Database');
   if DirExists(Source) then begin
     if not SelectDirectory('محل نگهداری اطلاعات Database را انتخاب کنید', '', Target) then begin
       Result := False;
@@ -101,5 +105,5 @@ begin
       Exit;
     end;
   end;
-  DelTree(ExpandConstant('{commonappdata}\{code:GetAppName}\Profile'), True, True, True);
+  DelTree(ExpandConstant('{commonappdata}\\{code:GetAppName}\\Profile'), True, True, True);
 end;
