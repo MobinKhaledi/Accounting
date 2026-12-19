@@ -58,7 +58,7 @@ end;
 procedure CurPageChanged(CurPageID: Integer);
 begin
   if CurPageID = wpSelectDir then
-    WizardForm.DirEdit.Text := ExpandConstant('{autopf}') + '\\' + GetAppName('');
+    WizardForm.DirEdit.Text := AddBackslash(ExpandConstant('{autopf}')) + GetAppName('');
   if CurPageID = wpSelectProgramGroup then
     WizardForm.GroupEdit.Text := GetAppName('');
 end;
