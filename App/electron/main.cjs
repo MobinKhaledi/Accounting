@@ -11,7 +11,7 @@ const appLabel = async () => {
     return raw || 'Accounting';
   } catch { return 'Accounting'; }
 };
-let dataRoot, backupRoot;
+let dataRoot, backupRoot, backupWarning = '';
 const defaultDatabaseRoot = () => path.join(dataRoot, 'Database');
 const databaseRoot = () => backupRoot || defaultDatabaseRoot();
 const persistBackupRoot = async () => {
@@ -29,7 +29,7 @@ const resolveInsideDatabase = (relative) => {
 };
 
 function registerIpc() {
-  ipcMain.handle('app:info', async () => ({ name: await appLabel(), databasePath: databaseRoot() }));
+  ipcMain.handle('app:info', async () => ({ name: await appLabel(), databasePath: databaseRoot(), warning: backupWarning }));
   ipcMain.handle('backup:get-directory', async () => databaseRoot());
   ipcMain.handle('backup:choose-directory', async () => {
     const result = await dialog.showOpenDialog(mainWindow, { title: 'انتخاب پوشه امن پایگاه داده و پشتیبان', properties: ['openDirectory', 'createDirectory'] });
@@ -93,7 +93,13 @@ app.whenReady().then(async () => {
     const saved = (await fs.readFile(path.join(dataRoot, 'Profile', 'backup-path.txt'), 'utf8')).trim();
     if (saved && path.isAbsolute(saved)) backupRoot = saved;
   } catch { /* first run: use ProgramData default */ }
-  await fs.mkdir(databaseRoot(), { recursive: true });
+  try { await fs.mkdir(databaseRoot(), { recursive: true }); }
+  catch (e) {
+    backupWarning = 'پوشه پشتیبان انتخاب‌شده در دسترس نیست؛ مسیر پیش‌فرض ProgramData استفاده می‌شود. ' + e.message;
+    backupRoot = null;
+    await fs.mkdir(defaultDatabaseRoot(), { recursive: true });
+    await persistBackupRoot();
+  }
   app.setPath('userData', path.join(dataRoot, 'Profile'));
   registerIpc();
   await createWindow();
