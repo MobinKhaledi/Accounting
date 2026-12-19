@@ -9,5 +9,6 @@ contextBridge.exposeInMainWorld('desktop', Object.freeze({
   writeBackupFile: (relativePath, contents) => ipcRenderer.invoke('backup:write-file', relativePath, contents),
   readBackupFile: (relativePath) => ipcRenderer.invoke('backup:read-file', relativePath),
   listBackupFiles: (relativePath) => ipcRenderer.invoke('backup:list-files', relativePath),
+  removeBackupEntry: (relativePath) => ipcRenderer.invoke('backup:remove-entry', relativePath),
   revealBackupDirectory: () => ipcRenderer.invoke('backup:reveal')
 }));
