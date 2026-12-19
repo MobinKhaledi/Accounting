@@ -3,7 +3,7 @@
 AppId={{B1A2F0D8-91E8-4D12-9D10-ACCE20261119}
 AppName={code:GetAppName}
 AppVersion={#ProductVersion}
-DefaultDirName={autopf}\{code:GetAppName}
+DefaultDirName={autopf}\Accounting
 DefaultGroupName={code:GetAppName}
 UninstallDisplayIcon={app}\icon\icon.ico
 SetupIconFile=..\icon\icon.ico
@@ -54,6 +54,13 @@ begin
   if Assigned(AppNamePage) then Result := CleanAppName(AppNamePage.Values[0])
   else if LoadStringFromFile(ExpandConstant('{app}\app-name.txt'), Saved) then Result := CleanAppName(Saved)
   else Result := 'Accounting';
+end;
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  if CurPageID = wpSelectDir then
+    WizardForm.DirEdit.Text := ExpandConstant('{autopf}') + '\\' + GetAppName('');
+  if CurPageID = wpSelectProgramGroup then
+    WizardForm.GroupEdit.Text := GetAppName('');
 end;
 procedure InitializeWizard;
 begin
