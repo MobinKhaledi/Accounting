@@ -68,8 +68,10 @@ window.OB = window.OB || {};
           okText: 'انتخاب پوشه', cancelText: 'استفاده از مسیر پیش‌فرض'
         });
         if (choose) {
-          try { await OB.Folder.choose(); }
-          catch (e) { if (e.name !== 'AbortError') UI.toast('انتخاب پوشه انجام نشد؛ مسیر پیش‌فرض استفاده می‌شود: ' + e.message, 'warn'); }
+          try {
+            const selected = await OB.Folder.choose();
+            if (!selected) UI.toast('انتخاب پوشه لغو شد؛ مسیر پیش‌فرض ProgramData استفاده می‌شود.', 'warn', { ms: 9000 });
+          } catch (e) { if (e.name !== 'AbortError') UI.toast('انتخاب پوشه انجام نشد؛ مسیر پیش‌فرض استفاده می‌شود: ' + e.message, 'warn'); }
         } else UI.toast('هشدار: اطلاعات در مسیر پیش‌فرض ProgramData ذخیره می‌شود. از فایل پشتیبان خارج از دستگاه نیز نگهداری کنید.', 'warn', { ms: 9000 });
         await DB.tx({ put: { kv: [{ key: 'desktopBackupSetupDone', value: true }] } }, { silentMeta: true });
       }
