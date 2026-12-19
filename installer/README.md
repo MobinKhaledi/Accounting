@@ -28,4 +28,4 @@ The release workflow zips the complete portable app directory and publishes both
 
 ## Portable version
 
-Extract the ZIP to a writable folder and launch `Accounting.exe`. Keep the extracted folder together; it contains the Electron runtime and application resources. The portable build uses the same application data location as the installed version.
+Extract the ZIP to a writable folder and launch `Accounting.exe`. Keep the extracted folder together; it contains the Electron runtime and application resources. The portable build stores its profile and default database in a `Data` folder beside `Accounting.exe`, so the extracted folder can be moved as a unit. The installed version continues to use `%ProgramData%\\Accounting`.
