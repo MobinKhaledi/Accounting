@@ -56,7 +56,7 @@ window.OB = window.OB || {};
     fb.innerHTML = `${icon('alert')} اتصال مجدد پوشه ذخیره‌سازی`;
     fb.onclick = async () => { if (await OB.Folder.check(true)) { await OB.Folder.flush(); UI.toast('پوشه ذخیره‌سازی دوباره متصل شد.'); } };
     OB.Folder.onChange(() => { fb.hidden = OB.Folder.status !== 'needs-permission'; saveStatus(); OB.Views.backup.drawFolder && OB.Views.backup.drawFolder(); });
-    await OB.Folder.init(); if (OB.Folder.status === 'ready') OB.Folder.schedule();
+    await OB.Folder.init(); if (OB.Folder.status === 'ready') OB.Folder.schedule('all');
 
     let bc = null;
     try { bc = new BroadcastChannel('order-accounting'); } catch (e) { /* ignore */ }
