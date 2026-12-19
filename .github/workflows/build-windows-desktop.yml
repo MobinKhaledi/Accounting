@@ -1,0 +1,37 @@
+name: Build Windows desktop installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/electron-windows-installer
+    paths:
+      - "App/**"
+      - ".github/workflows/build-windows-desktop.yml"
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: App/package.json
+      - name: Install dependencies
+        working-directory: App
+        run: npm install
+      - name: Package Electron application
+        working-directory: App
+        run: npm run dist:dir
+      - name: Install Inno Setup
+        run: choco install innosetup --yes --no-progress
+      - name: Build installer
+        run: '& "$env:ProgramFiles(x86)\Inno Setup 6\ISCC.exe" "App\installer\Accounting.iss"'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Accounting-Windows-Installer
+          path: App/dist-installer/*.exe
+          if-no-files-found: error
+          retention-days: 30
