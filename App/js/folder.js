@@ -103,25 +103,22 @@ window.OB = window.OB || {};
     },
 
     /**
-     * حذف کامل فایل‌های پوشهٔ انتخاب‌شده به‌جز settings.json.
-     * فقط برای دکمهٔ «حذف کامل داده‌ها» استفاده می‌شود.
+     * حذف فایل‌های متعلق به برنامه؛ فقط مسیرهای اختصاصی Save و Backup
+     * و فایل settings.json در ریشه پاک می‌شوند. سایر محتویات پوشه دست‌نخورده‌اند.
      */
-    async wipeFolderExceptSettings() {
-      return F._guard(async () => {
-        // Save: همهٔ فایل‌های .json را پاک کن، سپس data.json خالی بنویس
-        const sdir = await F._dir('Save');
-        for await (const [name] of sdir.entries()) {
-          if (name.endsWith('.json')) await sdir.removeEntry(name);
-        }
-        // Backup: همهٔ فایل‌ها را پاک کن
-        const bdir = await F._dir('Backup');
-        for await (const [name] of bdir.entries()) {
-          if (name.endsWith('.json')) await bdir.removeEntry(name);
-        }
-        // settings.json دست‌نخورده می‌ماند (در ریشهٔ پوشه)
-        // data.json خالی بنویس تا وضعیت فعلی (خالی) ذخیره شود
-        await F.write('Save', 'data.json', OB.Backup.toJSON());
-      });
+    async wipeAppFiles() {
+      if (!F.handle) return;
+      if (!(await F.check(true))) throw new Error('برای حذف فایل‌های برنامه، ابتدا مجوز پوشهٔ انتخاب‌شده را دوباره تأیید کنید.');
+      for (const name of ['Save', 'Backup']) {
+        try { await F.handle.removeEntry(name, { recursive: true }); }
+        catch (e) { if (!e || e.name !== 'NotFoundError') throw e; }
+      }
+      try { await F.handle.removeEntry('settings.json'); }
+      catch (e) { if (!e || e.name !== 'NotFoundError') throw e; }
+      clearTimeout(F._t);
+      F.handle = null;
+      F.lastWrite = 0;
+      F._set('none');
     },
 
     async loadSettingsFile() {
