@@ -36,6 +36,7 @@ window.OB = window.OB || {};
       await h.getDirectoryHandle('Save', { create: true }); await h.getDirectoryHandle('Backup', { create: true });
       await DB.tx({ put: { kv: [{ key: 'dirHandle', value: h }] } }, { silentMeta: true });
       F._set('ready');
+      await F._guard(() => F.writeSettings());
       return h;
     },
     async disconnect() { F.handle = null; await DB.tx({ del: { kv: ['dirHandle'] } }, { silentMeta: true }); F._set('none'); },
@@ -73,7 +74,6 @@ window.OB = window.OB || {};
         const text = OB.Backup.toJSON();
         await F.write('Save', 'data.json', text);
         if (manual) { await F.write('Save', `manual-${ts()}.json`, text); await F._prune('Save', 'manual-', 30); }
-        await F.writeSettings();
       });
     },
     writeBackup(rec) {
@@ -83,8 +83,23 @@ window.OB = window.OB || {};
         await F._prune('Backup', 'auto-', keep); await F._prune('Backup', 'manual-', keep); await F._prune('Backup', 'pre-restore-', 3);
       });
     },
-    schedule() { if (F.status !== 'ready') return; clearTimeout(F._t); F._t = setTimeout(() => F.writeSave(false), 1200); },
-    async flush() { clearTimeout(F._t); return F.writeSave(false); },
+    schedule(kind) {
+      if (F.status !== 'ready') return;
+      clearTimeout(F._t);
+      F._t = setTimeout(async () => {
+        if (kind === 'settings') await F._guard(() => F.writeSettings());
+        else if (kind === 'all') {
+          await F.writeSave(false);
+          await F._guard(() => F.writeSettings());
+        } else await F.writeSave(false);
+      }, 1200);
+    },
+    async flush() {
+      clearTimeout(F._t);
+      const saved = await F.writeSave(false);
+      const settingsSaved = await F._guard(() => F.writeSettings());
+      return saved && settingsSaved;
+    },
 
     /**
      * حذف کامل فایل‌های پوشهٔ انتخاب‌شده به‌جز settings.json.
@@ -112,7 +127,7 @@ window.OB = window.OB || {};
       const t = await F.read(null, 'settings.json');
       if (t == null) throw new Error('فایل settings.json در پوشه یافت نشد.');
       let o; try { o = JSON.parse(t); } catch (e) { throw new Error('فایل settings.json خراب است.'); }
-      if (!o || o.format !== 'order-accounting-settings' || typeof o.settings !== 'object') throw new Error('فایل settings.json معتبر نیست.');
+      if (!o || o.format !== 'order-accounting-settings' || !o.settings || typeof o.settings !== 'object' || Array.isArray(o.settings)) throw new Error('فایل settings.json معتبر نیست.');
       await OB.Store.replaceSettings(o.settings);
     },
   };
