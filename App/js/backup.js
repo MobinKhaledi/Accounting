@@ -51,7 +51,7 @@ window.OB = window.OB || {};
       if (obj.schemaVersion > SCHEMA) return { ok: false, errors: [`این پشتیبان با نسخه جدیدتری از نرم‌افزار (ساختار ${obj.schemaVersion}) ساخته شده و در این نسخه قابل بازیابی نیست.`] };
       let data = obj.data;
       if (!data || !Array.isArray(data.orders) || !Array.isArray(data.customers)) return { ok: false, errors: ['ساختار داده‌های فایل ناقص است.'] };
-      if (obj.checksum && obj.checksum !== hash(JSON.stringify(data))) return { ok: false, errors: ['فایل تغییر کرده یا خراب شده است (عدم تطابق کنترل صحت).'] };
+      if (typeof obj.checksum !== 'string' || obj.checksum !== hash(JSON.stringify(data))) return { ok: false, errors: ['فایل تغییر کرده یا خراب شده است (عدم تطابق کنترل صحت).'] };
       data = migrate(data, obj.schemaVersion);
 
       const cids = new Set(), oids = new Set();
@@ -60,8 +60,12 @@ window.OB = window.OB || {};
         else if (cids.has(c.id)) errors.push(`شناسه مشتری تکراری: ردیف ${i + 1}`); else cids.add(c.id);
       });
       data.orders.forEach((o, i) => {
-        const bad = !o || typeof o.id !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(o.date || '') || typeof o.title !== 'string' || typeof o.customerName !== 'string' ||
-          !Number.isSafeInteger(o.total) || !Number.isSafeInteger(o.paid) || o.total < 0 || o.paid < 0;
+        const date = typeof o?.date === 'string' ? o.date : '';
+        const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+        const validDate = !!match && +match[2] >= 1 && +match[2] <= 12 && +match[3] >= 1 && +match[3] <= 31;
+        const bad = !o || typeof o.id !== 'string' || !o.id || !validDate || typeof o.title !== 'string' || !o.title.trim() || typeof o.customerName !== 'string' ||
+          !Number.isSafeInteger(o.total) || !Number.isSafeInteger(o.paid) || o.total < 0 || o.paid < 0 ||
+          (o.customerId != null && (typeof o.customerId !== 'string' || !cids.has(o.customerId)));
         if (bad) errors.push(`سفارش ردیف ${i + 1} نامعتبر است.`);
         else if (oids.has(o.id)) errors.push(`شناسه سفارش تکراری: ردیف ${i + 1}`); else oids.add(o.id);
       });
