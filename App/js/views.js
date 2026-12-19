@@ -228,7 +228,7 @@ window.OB = window.OB || {};
         if (!Fo.supported) { c.innerHTML = `<h3 class="t-appHeading">${icon('db')} پوشه ذخیره‌سازی روی دیسک</h3><p class="hint">این قابلیت در نسخه دسکتاپ و مرورگرهای سازگار در دسترس است. از انتخاب پوشه برای نگهداری نسخه‌های پشتیبان استفاده کنید.</p>`; return; }
         const st = Fo.status, nm = Fo.handle ? esc(typeof Fo.handle === 'string' ? Fo.handle : Fo.handle.name) : '';
         c.innerHTML = `<h3 class="t-appHeading">${icon('db')} پوشه ذخیره‌سازی روی دیسک</h3>
-          <p class="hint">مرورگرها اجازه نوشتن مسیر دستی (مثل <bdi>D:\\Accounting</bdi>) را نمی‌دهند؛ یک‌بار با دکمه زیر همان پوشه را انتخاب کنید (مثلاً Database در درایو D). برنامه خودش دو پوشه <b>Save</b> و <b>Backup</b> و فایل <b>settings.json</b> را داخل آن می‌سازد.</p>
+          <p class="hint">در نسخه دسکتاپ، پوشه والد محل نگهداری را انتخاب کنید؛ برنامه زیرپوشه <b>Database</b> و پوشه‌های <b>Save</b> و <b>Backup</b> و فایل <b>settings.json</b> را می‌سازد.</p>
           <div class="folder-tree"><div>📁 <bdi>${nm || 'Database'}</bdi></div><div style="--lv:22px">📁 <bdi>Save</bdi> — ذخیره خودکار (<bdi>data.json</bdi>) و ذخیره‌های دستی</div><div style="--lv:22px">📁 <bdi>Backup</bdi> — پشتیبان‌های اضطراری خودکار</div><div style="--lv:22px">📄 <bdi>settings.json</bdi> — تنظیمات و شخصی‌سازی‌ها (فونت‌ها، لوگو، اطلاعات مجموعه …)</div></div>
           <p style="margin:10px 0 6px">وضعیت: <span class="badge ${st === 'ready' ? 'settled' : st === 'none' ? 'credit' : 'due'}">${Fo.label[st]}</span>${nm ? ` — پوشه انتخاب‌شده: <b dir="ltr">${nm}</b>` : ''}${Fo.lastWrite ? ` — آخرین نوشتن: ${OB.fmtTime(Fo.lastWrite)}` : ''}</p>
           ${Fo.lastError ? `<div class="banner">${esc(Fo.lastError)}</div>` : ''}
