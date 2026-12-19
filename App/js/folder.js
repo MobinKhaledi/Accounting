@@ -10,17 +10,22 @@ window.OB = window.OB || {};
   const ts = () => { const d = new Date(); return `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`; };
   const subs = [];
   const F = {
-    supported: typeof window.showDirectoryPicker === 'function',
+    supported: !!(window.desktop && window.desktop.isDesktop) || typeof window.showDirectoryPicker === 'function',
     handle: null, status: 'none', lastWrite: 0, lastError: '', _t: null,
     onChange(fn) { subs.push(fn); },
     _set(s, err) { F.status = s; F.lastError = err || ''; subs.forEach((f) => f()); },
     label: { none: 'متصل نیست', ready: 'متصل و فعال', 'needs-permission': 'نیاز به اتصال مجدد (مجوز مرورگر)', error: 'خطا' },
 
     async init() {
+      if (window.desktop && window.desktop.isDesktop) {
+        try { F.handle = await window.desktop.getBackupDirectory(); F._set('ready'); } catch (e) { F._set('error', e.message); }
+        return;
+      }
       if (!F.supported) return;
       try { const h = await DB.kvGet('dirHandle', null); if (h) { F.handle = h; await F.check(false); } } catch (e) { F._set('error', e.message); }
     },
     async check(request) {
+      if (window.desktop && window.desktop.isDesktop) { F._set('ready'); return true; }
       if (!F.handle) { F._set('none'); return false; }
       try {
         const o = { mode: 'readwrite' };
@@ -31,6 +36,11 @@ window.OB = window.OB || {};
       } catch (e) { F._set('error', e.message); return false; }
     },
     async choose() {
+      if (window.desktop && window.desktop.isDesktop) {
+        const selected = await window.desktop.chooseBackupDirectory();
+        if (!selected) return null;
+        F.handle = selected; F._set('ready'); await F._guard(() => F.writeSettings()); return selected;
+      }
       const h = await window.showDirectoryPicker({ id: 'ob-database', mode: 'readwrite' });
       F.handle = h;
       await h.getDirectoryHandle('Save', { create: true }); await h.getDirectoryHandle('Backup', { create: true });
@@ -39,14 +49,16 @@ window.OB = window.OB || {};
       await F._guard(() => F.writeSettings());
       return h;
     },
-    async disconnect() { F.handle = null; await DB.tx({ del: { kv: ['dirHandle'] } }, { silentMeta: true }); F._set('none'); },
+    async disconnect() { if (window.desktop && window.desktop.isDesktop) return; F.handle = null; await DB.tx({ del: { kv: ['dirHandle'] } }, { silentMeta: true }); F._set('none'); },
 
     async _dir(sub) { return sub ? F.handle.getDirectoryHandle(sub, { create: true }) : F.handle; },
     async write(sub, name, text) {
+      if (window.desktop && window.desktop.isDesktop) return window.desktop.writeBackupFile((sub ? sub + '/' : '') + name, text);
       const fh = await (await F._dir(sub)).getFileHandle(name, { create: true });
       const w = await fh.createWritable(); await w.write(text); await w.close();
     },
     async read(sub, name) {
+      if (window.desktop && window.desktop.isDesktop) return window.desktop.readBackupFile((sub ? sub + '/' : '') + name);
       try { const fh = await (await F._dir(sub)).getFileHandle(name); return await (await fh.getFile()).text(); }
       catch (e) { if (e && e.name === 'NotFoundError') return null; throw e; }
     },
@@ -60,6 +72,12 @@ window.OB = window.OB || {};
       }
     },
     async _prune(sub, prefix, keep) {
+      if (window.desktop && window.desktop.isDesktop) {
+        const files = await window.desktop.listBackupFiles(sub);
+        const names = files.filter(x => !x.directory && x.name.startsWith(prefix) && x.name.endsWith('.json')).map(x => x.name).sort().reverse();
+        for (const n of names.slice(keep)) await window.desktop.removeBackupEntry(sub + '/' + n);
+        return;
+      }
       const dir = await F._dir(sub), names = [];
       for await (const [name] of dir.entries()) if (name.startsWith(prefix) && name.endsWith('.json')) names.push(name);
       names.sort().reverse();
@@ -108,6 +126,12 @@ window.OB = window.OB || {};
      */
     async wipeAppFiles() {
       if (!F.handle) return;
+      if (window.desktop && window.desktop.isDesktop) {
+        await window.desktop.removeBackupEntry('Save');
+        await window.desktop.removeBackupEntry('Backup');
+        await window.desktop.removeBackupEntry('settings.json');
+        F.lastWrite = 0; F._set('ready'); return;
+      }
       if (!(await F.check(true))) throw new Error('برای حذف فایل‌های برنامه، ابتدا مجوز پوشهٔ انتخاب‌شده را دوباره تأیید کنید.');
       for (const name of ['Save', 'Backup']) {
         try { await F.handle.removeEntry(name, { recursive: true }); }
