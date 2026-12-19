@@ -56,7 +56,24 @@ window.OB = window.OB || {};
     fb.innerHTML = `${icon('alert')} اتصال مجدد پوشه ذخیره‌سازی`;
     fb.onclick = async () => { if (await OB.Folder.check(true)) { await OB.Folder.flush(); UI.toast('پوشه ذخیره‌سازی دوباره متصل شد.'); } };
     OB.Folder.onChange(() => { fb.hidden = OB.Folder.status !== 'needs-permission'; saveStatus(); OB.Views.backup.drawFolder && OB.Views.backup.drawFolder(); });
-    await OB.Folder.init(); if (OB.Folder.status === 'ready') OB.Folder.schedule('all');
+    await OB.Folder.init();
+    if (OB.Folder.status === 'ready') OB.Folder.schedule('all');
+    if (window.desktop && window.desktop.isDesktop) {
+      const firstSetup = await DB.kvGet('desktopBackupSetupDone', false);
+      if (!firstSetup) {
+        location.hash = '#/backup';
+        const choose = await UI.confirm({
+          title: 'انتخاب محل امن ذخیره‌سازی',
+          message: 'برای محافظت از اطلاعات، بهتر است پوشه‌ای امن و ترجیحاً روی درایوی جداگانه انتخاب کنید. اگر «انصراف» را بزنید، برنامه از مسیر پیش‌فرض ProgramData استفاده می‌کند؛ حذف یا خرابی اطلاعات ویندوز/پروفایل می‌تواند نسخه‌های آن مسیر را در معرض خطر قرار دهد.',
+          okText: 'انتخاب پوشه', cancelText: 'استفاده از مسیر پیش‌فرض'
+        });
+        if (choose) {
+          try { await OB.Folder.choose(); }
+          catch (e) { if (e.name !== 'AbortError') UI.toast('انتخاب پوشه انجام نشد؛ مسیر پیش‌فرض استفاده می‌شود: ' + e.message, 'warn'); }
+        } else UI.toast('هشدار: اطلاعات در مسیر پیش‌فرض ProgramData ذخیره می‌شود. از فایل پشتیبان خارج از دستگاه نیز نگهداری کنید.', 'warn', { ms: 9000 });
+        await DB.tx({ put: { kv: [{ key: 'desktopBackupSetupDone', value: true }] } }, { silentMeta: true });
+      }
+    }
 
     let bc = null;
     try { bc = new BroadcastChannel('order-accounting'); } catch (e) { /* ignore */ }
