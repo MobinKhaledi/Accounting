@@ -8,7 +8,11 @@ function installedName() {
   try { return fsSync.readFileSync(path.join(process.resourcesPath, 'app-name.txt'), 'utf8').trim() || PRODUCT_DIR; }
   catch { return PRODUCT_DIR; }
 }
-function dataRoot() { return path.join(process.env.ProgramData || 'C:\\ProgramData', installedName()); }
+function dataRoot() {
+  const appDirectory = path.dirname(process.execPath);
+  if (fsSync.existsSync(path.join(appDirectory, 'portable.mode'))) return path.join(appDirectory, 'Data');
+  return path.join(process.env.ProgramData || 'C:\\ProgramData', installedName());
+}
 function safeChild(root, relative) {
   const base = path.resolve(root), target = path.resolve(base, relative);
   if (target !== base && !target.startsWith(base + path.sep)) throw new Error('Invalid path');
