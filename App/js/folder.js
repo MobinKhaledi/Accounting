@@ -74,6 +74,7 @@ window.OB = window.OB || {};
         const text = OB.Backup.toJSON();
         await F.write('Save', 'data.json', text);
         if (manual) { await F.write('Save', `manual-${ts()}.json`, text); await F._prune('Save', 'manual-', 30); }
+        await F.writeSettings();
       });
     },
     writeBackup(rec) {
