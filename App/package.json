@@ -15,12 +15,43 @@
   "build": {
     "appId": "ir.accounting.desktop",
     "productName": "Accounting",
-    "directories": { "output": "dist" },
-    "files": ["index.html", "css/**/*", "js/**/*", "fonts/**/*", "icon/**/*", "vendor/**/*", "electron/**/*", "app-name.txt"],
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "index.html",
+      "css/**/*",
+      "js/**/*",
+      "fonts/**/*",
+      "icon/**/*",
+      "vendor/**/*",
+      "electron/**/*",
+      "app-name.txt"
+    ],
     "win": {
-      "target": [{ "target": "dir", "arch": ["x64"] }],
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "icon": "icon/icon.ico",
       "artifactName": "${productName}-${version}-win.${ext}"
+    },
+    "extraFiles": [
+      {
+        "from": "installer/app-name.txt",
+        "to": "app-name.txt"
+      }
+    ],
+    "nsis": {
+      "oneClick": false,
+      "perMachine": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
     }
   }
 }
