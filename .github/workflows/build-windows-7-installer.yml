@@ -1,0 +1,51 @@
+name: Build Windows 7 installer (separate)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows-7:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Windows 7-compatible build toolchain
+        run: npm install --no-save --legacy-peer-deps electron@22.3.27 electron-builder@24.13.3
+
+      - name: Build Windows 7 installer
+        run: npx electron-builder --win nsis --x64 --publish never
+
+      - name: Rename and verify separate installer
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json | ConvertFrom-Json).version
+          $setup = Get-Item "release/Accounting-Setup-$version.exe"
+          $win7 = "release/Accounting-Windows-7-Setup-$version.exe"
+          Move-Item $setup.FullName $win7
+          if (-not (Test-Path $win7)) { throw "Windows 7 installer was not produced." }
+          Write-Host "$win7 $((Get-Item $win7).Length) bytes"
+
+      - name: Upload Windows 7 installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Accounting-Windows-7-Installer
+          path: release/Accounting-Windows-7-Setup-*.exe
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish separate Windows 7 release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: windows-7-v${{ github.run_number }}
+          name: Accounting Windows 7 Installer v${{ github.run_number }}
+          files: release/Accounting-Windows-7-Setup-*.exe
+          generate_release_notes: true
