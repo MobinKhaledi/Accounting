@@ -19,7 +19,16 @@ jobs:
           node-version: 20
 
       - name: Install Windows 7-compatible build toolchain
-        run: npm install --no-save --legacy-peer-deps electron@22.3.27 electron-builder@24.13.3
+        run: npm install --no-save --package-lock=false --legacy-peer-deps electron@22.3.27 electron-builder@24.13.3
+
+      - name: Verify Windows 7-compatible build toolchain
+        shell: pwsh
+        run: |
+          $electron = (node -p "require('./node_modules/electron/package.json').version").Trim()
+          $builder = (node -p "require('./node_modules/electron-builder/package.json').version").Trim()
+          if ($electron -ne "22.3.27") { throw "Expected Electron 22.3.27, found $electron" }
+          if ($builder -ne "24.13.3") { throw "Expected electron-builder 24.13.3, found $builder" }
+          Write-Host "Electron $electron; electron-builder $builder"
 
       - name: Build Windows 7 installer
         run: npx electron-builder --win nsis --x64 --publish never
@@ -28,9 +37,10 @@ jobs:
         shell: pwsh
         run: |
           $version = (Get-Content package.json | ConvertFrom-Json).version
-          $setup = Get-Item "release/Accounting-Setup-$version.exe"
+          $setup = "release/Accounting-Setup-$version.exe"
           $win7 = "release/Accounting-Windows-7-Setup-$version.exe"
-          Move-Item $setup.FullName $win7
+          if (-not (Test-Path $setup)) { throw "Expected installer was not produced: $setup" }
+          Move-Item $setup $win7
           if (-not (Test-Path $win7)) { throw "Windows 7 installer was not produced." }
           Write-Host "$win7 $((Get-Item $win7).Length) bytes"
 
